@@ -557,7 +557,11 @@ class Mixer(PipeWireMixer):
         return self.routes()['mic']['stream'] and not self._mic_in_software()
 
     def _route_mic(self):
-        muted = self.mic()[1]
+        # Only a mute we put into the routing (set_mic_muted without a desk
+        # fader) counts here. The mute button of the desk fader is the
+        # GoXLR's own: taking the mic out of the stream mix for it would keep
+        # it out after the button unmutes it again (e.g. muted at login).
+        muted = not self._routed('mic', 'ChatMic')
         self.goxlr.command('SetRouter', 'Microphone', 'BroadcastMix',
                            not muted and self._mic_to_stream())
 

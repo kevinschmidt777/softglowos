@@ -9,6 +9,16 @@ current version is in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-19
+
+### Fixed
+
+- With a GoXLR, the mic was missing from the stream mix in OBS when it was
+  muted on the desk while the PC started: the Hub then also took it out of
+  the GoXLR's stream mix, and unmuting it on the desk didn't bring it back
+  until its tick in Hub → Mixer → Audio routing was switched off and on
+  again. The mute button no longer changes the routing.
+
 ## [1.0.4] - 2026-12-19
 
 ### Added
@@ -166,7 +176,8 @@ that works out of the box, built on Ubuntu 26.04 LTS with GNOME.
 - **Updates** through our signed apt repository on GitHub Pages
   (`sudo apt update && sudo apt full-upgrade`).
 
-[Unreleased]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.1...v1.0.2
