@@ -12,7 +12,8 @@
 -- 4. Filter settings (EQ, gate, ...) and the offsets are remembered.
 -- 5. The routing matrix of the Hub (metadata "softglowos-routing") is
 --    remembered. A way switched off there stays linked but muted: relinking
---    from a metadata change isn't reliable, muting is.
+--    from a metadata change isn't reliable, muting is. That mute belongs to
+--    this script alone (WirePlumber's stream restore is off for those ways).
 
 lutils = require ("linking-utils")
 cutils = require ("common-utils")
@@ -390,9 +391,19 @@ local function goxlr_present ()
   return false
 end
 
+local function current_mute (node)
+  for pod in node:iterate_params ("Props") do
+    local props = cutils.parseParam (pod, "Props")
+    if props and props.mute ~= nil then
+      return props.mute
+    end
+  end
+  return nil
+end
+
 local function apply_mute (node, goxlr)
   local muted = out_muted (node.properties ["node.name"], goxlr)
-  if muted ~= nil then
+  if muted ~= nil and current_mute (node) ~= muted then
     node:set_param ("Props", Pod.Object {
       "Spa:Pod:Object:Param:Props", "Props",
       mute = muted,
@@ -591,8 +602,17 @@ routing_metadata:activate (Features.ALL, function (m, e)
   end)
 end)
 
+-- The matrix owns the mute of these ways: whatever else changes it (until
+-- 1.0.4 WirePlumber's stream restore put back an old mute at login, so a way
+-- switched on stayed silent until it was switched again in the Hub) gets set
+-- back.
 outs_om:connect ("object-added", function (_, node)
   apply_mute (node, goxlr_present ())
+  node:connect ("params-changed", function (n, id)
+    if id == "Props" then
+      apply_mute (n, goxlr_present ())
+    end
+  end)
 end)
 -- A GoXLR coming or going changes what the mic's way into the stream mix does
 sinks_om:connect ("object-added", apply_routes)

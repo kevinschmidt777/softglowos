@@ -8,6 +8,10 @@ name: Ubuntu packages
 # Utility, Valve's Steam and OpenRGB (ubuntu/fetch-mirrored.sh). Started by hand with "iso", it also
 # builds the live ISO (ubuntu/iso/build.sh) and, once it boots, publishes it
 # on Cloudflare R2 (download.softglowos.com) in place of the previous one.
+# A new version is released by itself: when main has a VERSION without its
+# v<version> tag yet, the ISO is built and published too, and once it's on
+# softglowos.com the tag and a GitHub release with the CHANGELOG notes follow.
+# Should the ISO fail, the tag stays missing and the next run tries again.
 on:
   push:
     branches:
@@ -31,6 +35,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  version:
+    name: Is this a new version?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      number: ${{ steps.check.outputs.number }}
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: VERSION
+          sparse-checkout-cone-mode: false
+      - id: check
+        run: |
+          number=$(cat VERSION)
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF" = refs/heads/main ] &&
+              ! git ls-remote --exit-code --tags origin "refs/tags/v$number" >/dev/null; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "SoftglowOS $number has no tag yet: building and releasing it"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build and check
     runs-on: ubuntu-latest
@@ -186,8 +215,8 @@ jobs:
 
   iso:
     name: Build the live ISO
-    needs: build
-    if: inputs.iso
+    needs: [version, build]
+    if: inputs.iso || needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -268,3 +297,33 @@ jobs:
           name: softglowos-ubuntu-iso-boot-test
           path: boot-test
           if-no-files-found: ignore
+
+  release:
+    name: Tag and release the new version
+    needs: [version, iso]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      # The notes are this version's section of the CHANGELOG
+      - name: Tag v${{ needs.version.outputs.number }} and release it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.version.outputs.number }}
+        run: |
+          awk -v head="## [$NUMBER]" '
+            index($0, head) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md has no section for $NUMBER"; exit 1; }
+          printf '\nDownload: https://softglowos.com\n' >> notes.md
+          cat notes.md
+          gh release create "v$NUMBER" --target "$GITHUB_SHA" \
+            --title "SoftglowOS $NUMBER" --notes-file notes.md --latest

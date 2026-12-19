@@ -57,6 +57,7 @@ install_data(
   'software_page.py',
   'devices_page.py',
   'settings_page.py',
+  'appearance.py',
   'version.py',
   'updates.py',
   'update_group.py',

@@ -9,6 +9,38 @@ current version is in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-19
+
+### Added
+
+- Hub → Settings → Appearance: light, dark or automatic (light from 7 am,
+  dark from 7 pm). It is the same setting as in GNOME's settings, so both
+  always show the same.
+
+### Fixed
+
+- After a restart, the audio routing of the Hub could be ignored: the mic
+  (or another channel) was missing from the stream mix in OBS until its
+  ticks in Hub → Mixer → Audio routing were switched off and on again.
+  WirePlumber put back the mute it had saved for a way of the routing
+  matrix at login, after SoftglowOS had already set it. The ways of the
+  matrix are now muted and unmuted by SoftglowOS alone, and the Hub reads
+  the saved mixer again once PipeWire is ready, also with a GoXLR.
+- Dark (or light) picked in GNOME's settings went back to automatic after
+  every restart. Picking light or dark by hand, in the settings, the quick
+  settings or the Hub, now switches automatic off, so the choice stays.
+- Crackling sound with two USB audio devices at once (e.g. a GoXLR and a
+  USB headset): the audio buffer was fixed at 256 samples (about 5 ms), too
+  little for PipeWire to keep two devices with their own clocks in step. It
+  now starts at 1024 samples (about 21 ms) and may grow and shrink between
+  512 and 2048. The sample rate stays fixed at 48 kHz.
+- The Stream Deck plugin now carries the SoftglowOS version like every
+  other part of SoftglowOS (it said 1.0.2).
+
+### Changed
+
+- Just Perfection 38 (from 37, which extensions.gnome.org no longer offers).
+
 ## [1.0.3] - 2026-11-11
 
 ### Fixed
@@ -134,7 +166,8 @@ that works out of the box, built on Ubuntu 26.04 LTS with GNOME.
 - **Updates** through our signed apt repository on GitHub Pages
   (`sudo apt update && sudo apt full-upgrade`).
 
-[Unreleased]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/kevinschmidt777/softglowos/compare/v1.0.0...v1.0.1

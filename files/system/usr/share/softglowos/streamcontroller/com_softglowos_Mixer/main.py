@@ -36,7 +36,7 @@ class SoftglowMixer(PluginBase):
         self.register(
             plugin_name=t('plugin'),
             github_repo='https://github.com/kevinschmidt777/softglowos',
-            plugin_version='1.0.0',
+            plugin_version='1.0.4',
             app_version='1.5.0-beta.16',
         )
 

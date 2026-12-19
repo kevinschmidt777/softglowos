@@ -191,6 +191,7 @@ class Mixer(PipeWireMixer):
         self._mic_offset_ms = None
         self._goxlr_mutes = None
         self._speakers = None
+        self._graph_ready = False
         self.goxlr.connect('changed', self._on_goxlr_changed)
         self.connect('changed', lambda _mixer: self._follow_output())
 
@@ -302,6 +303,17 @@ class Mixer(PipeWireMixer):
         # Listening to yourself, never on the speakers
         self._set_router('mic', 'Headphones', routes['mic']['monitor'] and not speakers)
 
+    def _reload_routing(self):
+        """At login the Hub (tray icon) often starts before PipeWire and
+        WirePlumber have put back the saved mixer: what it read then were
+        defaults. Once the graph is there, read again and route the GoXLR."""
+        self._filters = None
+        self._routes = None
+        self._mic_offset_ms = None
+        self._goxlr_mutes = None
+        self._route_mic()
+        self._apply_routes()
+
     def _on_speakers(self):
         """The default output is another device than the GoXLR (e.g. speakers):
         the headphones go quiet and the speakers get a copy of what they'd play."""
@@ -315,7 +327,11 @@ class Mixer(PipeWireMixer):
     def _follow_output(self):
         if not self.goxlr_active or not self.available():
             self._speakers = None
+            self._graph_ready = False
             return
+        if not self._graph_ready:
+            self._graph_ready = True
+            self._reload_routing()
         self._pin_outputs()
         self._sync_tracks()
         speakers = self._on_speakers()

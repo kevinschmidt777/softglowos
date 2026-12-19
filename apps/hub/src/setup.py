@@ -21,7 +21,7 @@ gi.require_version('Soup', '3.0')
 
 from gi.repository import Adw, Gio, GLib, Gtk, NM, Soup
 
-from . import crash_reports
+from . import appearance, crash_reports
 from .devices_page import DevicesPage
 from .goxlr import Mixer
 from .software_page import app_switches
@@ -34,8 +34,6 @@ ACCENT_NAMES = {
     'orange': _('Orange'), 'red': _('Red'), 'pink': _('Pink'), 'purple': _('Purple'),
     'slate': _('Slate'),
 }
-NIGHT_THEME_SWITCHER = 'nightthemeswitcher@romainvigier.fr'
-NIGHT_THEME_SWITCHER_TIME = 'org.gnome.shell.extensions.nightthemeswitcher.time'
 GEOIP_URL = 'https://geoip.fedoraproject.org/city'
 WALLPAPERS = '/usr/share/backgrounds/softglowos/softglowos-{}.jpg'
 
@@ -283,7 +281,7 @@ class SetupWindow(Adw.ApplicationWindow):
     def _look_step(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         modes = Gtk.Box(spacing=12, homogeneous=True)
-        current = self._current_mode()
+        current = appearance.current_mode()
         group = None
         for mode, label in (('light', _('Light')), ('dark', _('Dark')), ('auto', _('Automatic'))):
             preview = Gtk.Box(homogeneous=True, overflow=Gtk.Overflow.HIDDEN)
@@ -304,8 +302,8 @@ class SetupWindow(Adw.ApplicationWindow):
 
         # Automatic runs on a fixed schedule (7:00/19:00) unless the location is allowed
         self.location_row = None
-        if Gio.SettingsSchemaSource.get_default().lookup(NIGHT_THEME_SWITCHER_TIME, True):
-            self.night_settings = Gio.Settings(schema_id=NIGHT_THEME_SWITCHER_TIME)
+        self.night_settings = appearance.schedule_settings()
+        if self.night_settings:
             self.location_row = Adw.SwitchRow(
                 title=_('Use my location'),
                 subtitle=_('Switches at sunrise and sunset instead of 7 am and 7 pm.'),
@@ -337,20 +335,12 @@ class SetupWindow(Adw.ApplicationWindow):
         return _step(_('Choose your look'),
                      _('Automatic switches between light and dark with the time of day.'), box)
 
-    def _current_mode(self):
-        enabled = Gio.Settings(schema_id='org.gnome.shell').get_strv('enabled-extensions')
-        if NIGHT_THEME_SWITCHER in enabled:
-            return 'auto'
-        return 'dark' if self.settings.get_string('color-scheme') == 'prefer-dark' else 'light'
-
     def _on_mode(self, button, mode):
         if not button.get_active():
             return
-        self._shell_extension('EnableExtension' if mode == 'auto' else 'DisableExtension')
+        appearance.set_mode(mode)
         if self.location_row:
             self.location_row.set_visible(mode == 'auto')
-        if mode != 'auto':
-            self.settings.set_string('color-scheme', f'prefer-{mode}')
 
     def _on_location(self, row, _param):
         if not row.get_active():
@@ -379,12 +369,6 @@ class SetupWindow(Adw.ApplicationWindow):
         self.night_settings.set_value('location', location)
         Gio.Settings(schema_id='org.gnome.system.location').set_boolean('enabled', True)
         self.night_settings.set_boolean('manual-schedule', False)
-
-    def _shell_extension(self, method):
-        Gio.bus_get_sync(Gio.BusType.SESSION, None).call(
-            'org.gnome.Shell.Extensions', '/org/gnome/Shell/Extensions',
-            'org.gnome.Shell.Extensions', method, GLib.Variant('(s)', (NIGHT_THEME_SWITCHER,)),
-            None, Gio.DBusCallFlags.NONE, -1, None, None, None)
 
     # Software, devices, done
 

@@ -20,7 +20,7 @@ is in [docs/ubuntu-port.md](docs/ubuntu-port.md).
 - **Google Chrome** and **Discord**, fetched from their makers during installation, or right after the first boot if the computer was offline then (their licenses don't allow us to ship them).
 - **Softglow Store:** Bazaar (Flathub) built as our own app store with our start page: Creator Tools, Chat & Community, Gaming, Music & Media, Office & Tools.
 - Plain GNOME instead of Ubuntu's session: Mac-style **dock at the bottom** (open apps marked with a dash in the accent color), macOS-style **top bar** with the logo menu, window buttons on the right.
-- **Geist** and **Geist Mono** as system fonts, GNOME's **teal** as the accent color, **automatic light/dark theme** by time of day, no system sounds.
+- **Geist** and **Geist Mono** as system fonts, GNOME's **teal** as the accent color, **automatic light/dark theme** by time of day (or fixed light or dark in Hub → Settings), no system sounds.
 - The computer's **other internal disks** (data disks, the Windows drive) are mounted at login and sit in the Files sidebar, without asking for the password.
 - Branding: name, wallpapers, boot splash, login logo and `fastfetch` logo.
 
@@ -50,7 +50,14 @@ our apt repository on GitHub Pages
 (`https://kevinschmidt777.github.io/softglowos/`, signed with
 `APT_SIGNING_KEY`).
 
-The live ISO is built by the same workflow, started by hand:
+A new version releases itself: raise `VERSION`, add its section to
+`CHANGELOG.md` and merge into `main`. The workflow sees that `v<version>`
+has no tag yet, builds the live ISO, boots it, publishes it on
+softglowos.com and then tags the version and creates its GitHub release with
+the changelog notes. If the ISO fails, nothing is tagged and the next run on
+`main` tries again.
+
+The ISO can also be built by hand with the same workflow:
 
 ```bash
 gh workflow run ubuntu-packages.yml -f iso=true
