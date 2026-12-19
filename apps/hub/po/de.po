@@ -341,6 +341,18 @@ msgstr "Alles bereit"
 msgid "Open Hub"
 msgstr "Hub öffnen"
 
+msgid "Appearance"
+msgstr "Darstellung"
+
+msgid "Style"
+msgstr "Stil"
+
+msgid "Light by day, dark from sunset"
+msgstr "Tagsüber hell, ab Sonnenuntergang dunkel"
+
+msgid "Light from 7 am, dark from 7 pm"
+msgstr "Hell ab 7 Uhr, dunkel ab 19 Uhr"
+
 msgid "Mixer in the top bar"
 msgstr "Mixer in der Leiste"
 

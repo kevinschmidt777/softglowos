@@ -1,0 +1,36 @@
+--- a/modules/ColorSchemeSwitcher.js
++++ b/modules/ColorSchemeSwitcher.js
+@@ -2,6 +2,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ 
+ import Gio from "gi://Gio";
++import GLib from "gi://GLib";
++
++import * as Main from "resource:///org/gnome/shell/ui/main.js";
+ 
+ import * as debug from "../debug.js";
+ 
+@@ -82,6 +85,23 @@
+   #onSystemColorSchemeChanged() {
+     const colorScheme = this.#interfaceSettings.get_string("color-scheme");
+     debug.message(`System color scheme changed to ${colorScheme}.`);
++    // SoftglowOS: a color scheme the schedule doesn't want right now was
++    // picked by the user (Settings, the quick settings or the Hub). That
++    // choice stays: automatic switching goes off instead of putting the
++    // schedule back at the next login.
++    const time = this.#timer.time;
++    if (time === Time.DAY || time === Time.NIGHT) {
++      const wanted = this.#settings.get_string(time === Time.NIGHT ? "night" : "day");
++      if (colorScheme !== wanted) {
++        debug.message("Color scheme picked by hand, switching the schedule off.");
++        const uuid = NTS.uuid;
++        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
++          Main.extensionManager.disableExtension(uuid);
++          return GLib.SOURCE_REMOVE;
++        });
++        return;
++      }
++    }
+     this.#timer.syncTimeToColorScheme(colorScheme);
+   }
+ }

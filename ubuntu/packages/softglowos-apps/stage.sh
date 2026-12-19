@@ -17,6 +17,12 @@ take usr/libexec/softglowos-streamcontroller 755
 plugins=usr/share/softglowos/streamcontroller
 mkdir -p "$DEST/$plugins"
 cp -r "$SYSTEM/$plugins/com_softglowos_Mixer" "$DEST/$plugins/"
+# Our plugin carries the SoftglowOS version, like every other part of it
+version=$(cat "$SRC/VERSION")
+sed -i -E "s/(\"version\": )\"[^\"]*\"/\1\"$version\"/" \
+  "$DEST/$plugins/com_softglowos_Mixer/manifest.json"
+sed -i -E "s/plugin_version='[^']*'/plugin_version='$version'/" \
+  "$DEST/$plugins/com_softglowos_Mixer/main.py"
 bash "$PACKAGE_DIR/fetch-obs-plugin.sh" >/dev/null
 cp -r "/$plugins/com_core447_OBSPlugin" "$DEST/$plugins/"
 chmod -R u=rwX,go=rX "$DEST/$plugins"

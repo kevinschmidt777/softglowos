@@ -99,6 +99,17 @@ def null_sink(name, description):
   }}"""
 
 
+def own_mute(playback):
+    """The playback side of a loopback that isn't a source of its own (a way
+    of the routing matrix) gets its mute from the WirePlumber script alone.
+    WirePlumber's stream restore would otherwise put back the mute it saw
+    last, after the script set it, so a way switched on stayed muted after a
+    restart until it was switched again in the Hub."""
+    if "media.class" in playback:
+        return playback
+    return {**playback, "state.restore-props": "false"}
+
+
 def loopback(name, description, capture, playback):
     def props(items):
         return "\n".join(f"        {k} = {v}" for k, v in items.items())
@@ -117,7 +128,7 @@ def loopback(name, description, capture, playback):
         node.name  = "{name}.out"
         media.name = "{name}.out"
         node.linger = true
-{props(playback)}
+{props(own_mute(playback))}
       }}
     }}
   }}"""
@@ -153,7 +164,7 @@ def delayed_loopback(name, description, capture, playback):
         node.name  = "{name}.out"
         media.name = "{name}.out"
         node.linger = true
-{props(playback)}
+{props(own_mute(playback))}
       }}
     }}
   }}"""
